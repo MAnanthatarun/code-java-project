@@ -1,0 +1,284 @@
+Entity:
+
+Url.java
+
+package com.example.urlshortener.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+
+public class Url {
+
+    @Id
+    @GeneratedValue(strategy=GenerationType.IDENTITY)
+    private Long id;
+
+    private String longUrl;
+
+    @Column(unique=true)
+    private String shortCode;
+
+    private long clickCount;
+}
+
+Analytics entity:
+
+package com.example.urlshortener.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+import java.time.LocalDateTime;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+
+public class ClickAnalytics {
+
+    @Id
+    @GeneratedValue(strategy=GenerationType.IDENTITY)
+    private Long id;
+
+    private String shortCode;
+
+    private LocalDateTime visitTime;
+}
+
+Repository:
+
+UrlRepository.java
+
+package com.example.urlshortener.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import com.example.urlshortener.entity.Url;
+
+import java.util.Optional;
+
+public interface UrlRepository
+extends JpaRepository<Url,Long>{
+
+    Optional<Url> findByShortCode(
+    String shortCode);
+
+}
+
+ClickRepository.java
+
+package com.example.urlshortener.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import com.example.urlshortener.entity.ClickAnalytics;
+
+public interface ClickRepository
+extends JpaRepository<ClickAnalytics,Long>{
+
+}
+
+Utility class:
+
+ShortCodeGenerator.java
+
+package com.example.urlshortener.util;
+
+import java.util.UUID;
+
+public class ShortCodeGenerator {
+
+    public static String generate(){
+
+        return UUID.randomUUID()
+                .toString()
+                .substring(0,6);
+
+    }
+}
+
+DTO:
+
+UrlRequest.java
+
+package com.example.urlshortener.dto;
+
+import lombok.Data;
+
+@Data
+public class UrlRequest {
+
+    private String longUrl;
+
+}
+
+UrlResponse.java
+
+package com.example.urlshortener.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
+@Data
+@AllArgsConstructor
+
+public class UrlResponse {
+
+    private String shortUrl;
+
+}
+
+Service:
+
+UrlService.java
+
+package com.example.urlshortener.service;
+
+import java.time.LocalDateTime;
+
+import org.springframework.stereotype.Service;
+
+import lombok.RequiredArgsConstructor;
+
+import com.example.urlshortener.entity.*;
+import com.example.urlshortener.repository.*;
+import com.example.urlshortener.util.ShortCodeGenerator;
+
+@Service
+@RequiredArgsConstructor
+
+public class UrlService {
+
+    private final UrlRepository urlRepo;
+    private final ClickRepository clickRepo;
+
+    public String createShortUrl(
+        String longUrl){
+
+        String code=
+        ShortCodeGenerator.generate();
+
+        Url url=new Url();
+
+        url.setLongUrl(longUrl);
+        url.setShortCode(code);
+        url.setClickCount(0);
+
+        urlRepo.save(url);
+
+        return code;
+    }
+
+    public String getOriginalUrl(
+        String code){
+
+        Url url=urlRepo
+        .findByShortCode(code)
+        .orElseThrow();
+
+        url.setClickCount(
+        url.getClickCount()+1);
+
+        urlRepo.save(url);
+
+        ClickAnalytics click=
+        new ClickAnalytics();
+
+        click.setShortCode(code);
+
+        click.setVisitTime(
+        LocalDateTime.now());
+
+        clickRepo.save(click);
+
+        return url.getLongUrl();
+
+    }
+
+}
+
+Controller:
+
+UrlController.java
+
+package com.example.urlshortener.controller;
+
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.*;
+
+import lombok.RequiredArgsConstructor;
+
+import com.example.urlshortener.dto.*;
+import com.example.urlshortener.service.UrlService;
+
+@RestController
+@RequiredArgsConstructor
+
+public class UrlController {
+
+    private final UrlService service;
+
+    @PostMapping("/api/shorten")
+    public UrlResponse shorten(
+    @RequestBody UrlRequest request){
+
+        String code=
+        service.createShortUrl(
+        request.getLongUrl());
+
+        return new UrlResponse(
+        "http://localhost:8080/"
+        +code);
+
+    }
+
+    @GetMapping("/{code}")
+    public ResponseEntity<Void>
+    redirect(
+    @PathVariable String code){
+
+        String original=
+        service.getOriginalUrl(
+        code);
+
+        return ResponseEntity
+        .status(HttpStatus.FOUND)
+        .header("Location",
+        original)
+        .build();
+
+    }
+
+}
+
+Analytics controller:
+
+package com.example.urlshortener.controller;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.web.bind.annotation.*;
+
+import com.example.urlshortener.repository.UrlRepository;
+
+@RestController
+@RequiredArgsConstructor
+
+@RequestMapping("/analytics")
+
+public class AnalyticsController {
+
+    private final UrlRepository repo;
+
+    @GetMapping
+    public Object getAll(){
+
+        return repo.findAll();
+
+    }
+}

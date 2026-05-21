@@ -1,0 +1,37 @@
+url-shortener-service/
+│
+├── src/main/java/com/example/urlshortener
+│   ├── UrlShortenerApplication.java
+│   │
+│   ├── controller/
+│   │   ├── UrlController.java
+│   │   └── AnalyticsController.java
+│   │
+│   ├── service/
+│   │   ├── UrlService.java
+│   │   └── AnalyticsService.java
+│   │
+│   ├── repository/
+│   │   ├── UrlRepository.java
+│   │   └── ClickRepository.java
+│   │
+│   ├── entity/
+│   │   ├── Url.java
+│   │   └── ClickAnalytics.java
+│   │
+│   ├── dto/
+│   │   ├── UrlRequest.java
+│   │   └── UrlResponse.java
+│   │
+│   ├── util/
+│   │   └── ShortCodeGenerator.java
+│   │
+│   └── config/
+│       └── AppConfig.java
+│
+├── src/main/resources/
+│   ├── application.properties
+│   └── data.sql
+│
+├── pom.xml
+└── README.md

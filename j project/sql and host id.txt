@@ -1,0 +1,29 @@
+MySQL database:
+
+CREATE DATABASE url_db;
+
+Test using Postman:
+
+Create short URL:
+
+POST http://localhost:8080/api/shorten
+
+Body:
+
+{
+ "longUrl":"https://www.google.com"
+}
+
+Response:
+
+{
+ "shortUrl":"http://localhost:8080/ab12cd"
+}
+
+Open:
+
+http://localhost:8080/ab12cd
+
+Analytics:
+
+http://localhost:8080/analytics
